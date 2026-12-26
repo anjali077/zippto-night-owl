@@ -381,6 +381,83 @@ are recommended before expansion.
 </body>
 </html>
 """
+bonus = """
+<h2>10. Bonus Analytics</h2>
+
+<h3>Daytime Spillover Analysis</h3>
+"""
+
+bonus += table(
+    pd.read_csv(REPORTS / "daytime_spillover.csv")
+)
+
+bonus += """
+<p>
+The comparison between night and non-night customers
+is observational and does not establish causation.
+</p>
+
+<h3>Randomized Offer Effect on Daytime Demand</h3>
+"""
+
+bonus += table(
+    pd.read_csv(REPORTS / "daytime_experiment_effect.csv")
+)
+
+bonus += "<h3>Four-Week Demand Forecast</h3>"
+
+bonus += table(
+    pd.read_csv(REPORTS / "weekly_demand_forecast.csv")
+)
+
+bonus += "<h3>Forecast Model Evaluation</h3>"
+
+bonus += table(
+    pd.read_csv(REPORTS / "forecast_model_evaluation.csv")
+)
+
+bonus += """
+<img src="demand_forecast.png">
+
+<p>
+Forecasting models were evaluated on the final 14 days
+of historical observations using mean absolute error.
+</p>
+
+<h3>Ask the Data Assistant</h3>
+
+<p>
+A rule-based natural-language analytics assistant
+calculates answers using actual filtered data.
+It does not rely on fabricated AI-generated numbers.
+</p>
+
+<h2>11. Project Links</h2>
+
+<p>
+Repository:
+<a href="https://github.com/anjali077/zippto-night-owl">
+GitHub Repository
+</a>
+</p>
+
+<p>
+Live Dashboard:
+<a href="https://zippto-night-owl-anjali.streamlit.app/">
+Zippto Night Owl Analytics
+</a>
+</p>
+"""
+
+report = report.replace(
+    "</body>",
+    bonus + "</body>"
+)
+
+report = report.replace(
+    "ZIP PTO NIGHT OWL",
+    "ZIP PTO".replace(" ", "") + " NIGHT OWL"
+)
 
 output = REPORTS / "project_report.html"
 

@@ -79,7 +79,7 @@ if not (
                 env={**os.environ, "MPLBACKEND": "Agg"},
                 check=True
             )
-            
+
 df = load_data()
 
 st.title("🌙 Zippto Night Owl")
@@ -172,12 +172,13 @@ st.caption(f"Net GMV after refunds: ₹{net_gmv:,.2f}")
 st.divider()
 
 # DASHBOARD NAVIGATION 
-overview, economics, experiment_tab, quality, answers = st.tabs([
+overview, economics, experiment_tab, quality, answers, bonus_tab = st.tabs([
     "Overview",
     "Unit Economics",
     "A/B Experiment",
     "Data Quality",
-    "Business Answers"
+    "Business Answers", 
+    "Bonus Insights"
 ])
 
 # EXECUTIVE OVERVIEW CHARTS
@@ -461,3 +462,116 @@ with answers:
                     row["sql_query"],
                     language="sql"
                 ) 
+
+
+with bonus_tab:
+
+    st.header("Advanced Analytics")
+
+    st.subheader("Daytime Spillover Analysis")
+
+    spillover_file = BASE / "reports/daytime_spillover.csv"
+
+    if spillover_file.exists():
+
+        spillover = pd.read_csv(spillover_file)
+
+        st.dataframe(
+            spillover.round(4),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        fig = px.bar(
+            spillover,
+            x="customer_type",
+            y=[
+                "pre_launch_day_orders",
+                "post_launch_day_orders"
+            ],
+            barmode="group",
+            title="Daytime Orders per Customer"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+        st.caption(
+            "This comparison is observational and does not "
+            "establish that night ordering causes daytime demand."
+        )
+
+    effect_file = BASE / "reports/daytime_experiment_effect.csv"
+
+    if effect_file.exists():
+
+        st.subheader("Randomized Offer Effect on Daytime Demand")
+
+        st.dataframe(
+            pd.read_csv(effect_file),
+            hide_index=True
+        )
+
+    st.divider()
+
+    st.subheader("Four-Week Night Demand Forecast")
+
+    forecast_file = BASE / "reports/night_demand_forecast.csv"
+
+    if forecast_file.exists():
+
+        forecast = pd.read_csv(forecast_file)
+
+        fig = px.line(
+            forecast,
+            x="date",
+            y="forecast_orders",
+            markers=True,
+            title="Forecasted Night Order Demand"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+        st.metric(
+            "Predicted Orders — Next 28 Days",
+            f"{forecast['forecast_orders'].sum():,}"
+        )
+
+        st.caption(
+            "Forecast uses historical demand patterns "
+            "and assumes reasonably stable conditions."
+        )
+
+    evaluation_file = BASE / "reports/forecast_model_evaluation.csv"
+
+    if evaluation_file.exists():
+
+        st.dataframe(
+            pd.read_csv(evaluation_file),
+            hide_index=True
+        )
+
+    st.divider()
+
+    st.subheader("💬 Ask Zippto Data")
+
+    st.caption(
+        "Rule-based analytics assistant. Answers are calculated "
+        "from the current dashboard filters."
+    )
+
+    from ask_data import ask_data
+
+    question = st.text_input(
+        "Ask a business question",
+        placeholder="Which city has the worst night margin?"
+    )
+
+    if st.button("Ask Data") and question.strip():
+
+        response = ask_data(question, filtered)
+
+        with st.chat_message("user"):
+            st.write(question)
+
+        with st.chat_message("assistant"):
+            st.write(response)                

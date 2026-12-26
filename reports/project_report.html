@@ -73,7 +73,7 @@ img { max-width: 100%; }
 <body>
 
 <div class="cover">
-<h1>ZIP PTO NIGHT OWL</h1>
+<h1>ZIPPTO NIGHT OWL</h1>
 <h2>Are Late-Night Orders Making or Losing Money?</h2>
 
 <p>Data Analyst (Gen AI) — Round 2</p>
@@ -1123,5 +1123,132 @@ targeted incentives and continued experimental evaluation
 are recommended before expansion.
 </p>
 
+
+<h2>10. Bonus Analytics</h2>
+
+<h3>Daytime Spillover Analysis</h3>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>customer_type</th>
+      <th>customers</th>
+      <th>pre_launch_day_orders</th>
+      <th>post_launch_day_orders</th>
+      <th>change_in_day_orders</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Night Customers</td>
+      <td>8968</td>
+      <td>3.4539</td>
+      <td>3.4391</td>
+      <td>-0.0148</td>
+    </tr>
+    <tr>
+      <td>Non-Night Customers</td>
+      <td>33032</td>
+      <td>3.3991</td>
+      <td>3.4373</td>
+      <td>0.0382</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+The comparison between night and non-night customers
+is observational and does not establish causation.
+</p>
+
+<h3>Randomized Offer Effect on Daytime Demand</h3>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>treatment_change</th>
+      <th>control_change</th>
+      <th>difference</th>
+      <th>p_value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0.0464</td>
+      <td>0.0072</td>
+      <td>0.0392</td>
+      <td>0.1252</td>
+    </tr>
+  </tbody>
+</table><h3>Four-Week Demand Forecast</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>forecast_week</th>
+      <th>forecast_orders</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>3569</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>3569</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>3569</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>3569</td>
+    </tr>
+  </tbody>
+</table><h3>Forecast Model Evaluation</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>validation_mae</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Seasonal Naive</td>
+      <td>19.3571</td>
+    </tr>
+    <tr>
+      <td>Weekday Average</td>
+      <td>18.2857</td>
+    </tr>
+  </tbody>
+</table>
+<img src="demand_forecast.png">
+
+<p>
+Forecasting models were evaluated on the final 14 days
+of historical observations using mean absolute error.
+</p>
+
+<h3>Ask the Data Assistant</h3>
+
+<p>
+A rule-based natural-language analytics assistant
+calculates answers using actual filtered data.
+It does not rely on fabricated AI-generated numbers.
+</p>
+
+<h2>11. Project Links</h2>
+
+<p>
+Repository:
+<a href="https://github.com/anjali077/zippto-night-owl">
+GitHub Repository
+</a>
+</p>
+
+<p>
+Live Dashboard:
+<a href="https://zippto-night-owl-anjali.streamlit.app/">
+Zippto Night Owl Analytics
+</a>
+</p>
 </body>
 </html>
