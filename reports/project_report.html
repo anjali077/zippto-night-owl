@@ -1,0 +1,1127 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zippto Night Owl - Project Report</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    color: #172033;
+    max-width: 1000px;
+    margin: 40px auto;
+    line-height: 1.6;
+}
+
+h1 { color: #312e81; }
+h2 {
+    color: #4338ca;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 8px;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 11px;
+    margin: 20px 0;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background: #312e81;
+    color: white;
+}
+
+pre {
+    background: #f1f5f9;
+    padding: 14px;
+    white-space: pre-wrap;
+    font-size: 11px;
+}
+
+.cover {
+    text-align: center;
+    padding: 100px 20px;
+}
+
+.page-break {
+    page-break-before: always;
+}
+
+img { max-width: 100%; }
+
+@page {
+    size: A4 landscape;
+    margin: 15mm;
+}
+
+@media print {
+    body { margin: 0; max-width: none; }
+    tr { break-inside: avoid; }
+    h2, h3 { break-after: avoid; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="cover">
+<h1>ZIP PTO NIGHT OWL</h1>
+<h2>Are Late-Night Orders Making or Losing Money?</h2>
+
+<p>Data Analyst (Gen AI) — Round 2</p>
+<p><strong>Prepared by: Anjali Singh</strong></p>
+
+<p>Python | DuckDB | SQL | Streamlit</p>
+
+<p>December 2026</p>
+</div>
+
+<div class="page-break"></div>
+
+<h2>1. CFO Decision Memo</h2>
+
+<p><strong>Recommendation:</strong>
+Continue night delivery as a controlled pilot rather than
+expanding it across all cities.</p>
+
+<h3>Three Key Findings</h3>
+
+<ol>
+<li>
+Night orders lose ₹21.52 per order, compared with a
+positive contribution of ₹97.17 for daytime orders.
+</li>
+
+<li>
+Hyderabad has the most negative night contribution margin
+at ₹52.14 loss per order. Bengaluru is closest to break-even.
+</li>
+
+<li>
+Night repeat rate is 85.72%. Free delivery generated
+14.86% more night orders per assigned customer.
+</li>
+</ol>
+
+<h3>Recommended Actions</h3>
+
+<ul>
+<li>Optimize rider and night store operating costs.</li>
+<li>Review profitability at individual store level.</li>
+<li>Evaluate targeted incentives and minimum basket values.</li>
+<li>Continue controlled testing before expanding free delivery.</li>
+</ul>
+
+<h3>Risks and Limitations</h3>
+
+<p>
+The observation period covers eight post-launch weeks.
+Repeat ordering does not establish long-term habit formation.
+Contribution margin is not total corporate profit.
+Experimental decisions should consider margin per assigned
+user and confidence intervals.
+</p>
+
+<div class="page-break"></div>
+
+<h2>2. Project Overview</h2>
+
+<p>
+The objective is to evaluate the profitability, customer
+behavior and experimental impact of Zippto's night
+delivery service across four Indian cities.
+</p>
+
+<p>
+Night orders are defined as orders placed between
+00:00 and 04:00 IST. The launch date is 28 September 2026.
+</p>
+
+<h2>3. Dataset and Data Quality</h2>
+
+<p>Original records: 340,249</p>
+<p>Cleaned delivered orders: 316,981</p>
+<p>Customers: 42,000</p>
+<p>Stores: 28</p>
+<p>Night-enabled stores: 16</p>
+<p>Riders: 240</p>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>issue</th>
+      <th>rows_affected</th>
+      <th>fix</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Exact duplicates</td>
+      <td>1133</td>
+      <td>Removed identical rows</td>
+    </tr>
+    <tr>
+      <td>Hidden duplicates</td>
+      <td>2569</td>
+      <td>Normalized and deduplicated</td>
+    </tr>
+    <tr>
+      <td>City spellings</td>
+      <td>102281</td>
+      <td>Standardized city names after exact deduplication</td>
+    </tr>
+    <tr>
+      <td>UTC timestamps</td>
+      <td>102224</td>
+      <td>Converted UTC timestamps to IST</td>
+    </tr>
+    <tr>
+      <td>Test orders</td>
+      <td>900</td>
+      <td>Excluded flagged test orders</td>
+    </tr>
+    <tr>
+      <td>Cancelled orders</td>
+      <td>8661</td>
+      <td>Excluded cancelled orders</td>
+    </tr>
+    <tr>
+      <td>Refund transactions</td>
+      <td>10005</td>
+      <td>Reconciled with original orders</td>
+    </tr>
+  </tbody>
+</table>
+<h3>Row Reconciliation</h3>
+
+<ul>
+<li>Raw rows: 340,249</li>
+<li>After exact deduplication: 339,116</li>
+<li>After normalized deduplication: 336,547</li>
+<li>After excluding tests: 335,647</li>
+<li>After excluding cancelled orders: 326,986</li>
+<li>After refund reconciliation: 316,981 delivered orders</li>
+</ul>
+
+<p>
+Refund transactions were matched with their original
+orders to calculate net GMV. All timestamps were
+standardized to IST before determining hour bands.
+</p>
+
+<h2>4. Unit Economics</h2>
+
+<p>
+Net Revenue = 22% × (GMV − Discount) + Delivery Fee
+</p>
+
+<p>
+Contribution Margin = Net Revenue − Rider Cost
+− Packaging Cost − Allocated Store Cost
+</p>
+
+<p>
+Total fixed night store cost:
+16 stores × 56 nights × ₹2,300 = ₹20,60,800.
+</p>
+
+<p>
+A complete store-night calendar ensures that costs
+from nights without orders are included.
+The actual dataset has zero empty store-nights.
+</p>
+
+<h3>City-wise Profitability</h3>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>city</th>
+      <th>hour_band</th>
+      <th>orders</th>
+      <th>net_revenue</th>
+      <th>rider_cost</th>
+      <th>packaging_cost</th>
+      <th>store_cost</th>
+      <th>margin_per_order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Bengaluru</td>
+      <td>Day</td>
+      <td>48679</td>
+      <td>6756590.3630</td>
+      <td>1694742.0</td>
+      <td>340753.0</td>
+      <td>0.0</td>
+      <td>96.9842</td>
+    </tr>
+    <tr>
+      <td>Bengaluru</td>
+      <td>Night</td>
+      <td>10070</td>
+      <td>1151934.2772</td>
+      <td>584060.0</td>
+      <td>70490.0</td>
+      <td>515200.0</td>
+      <td>-1.7692</td>
+    </tr>
+    <tr>
+      <td>Gurugram</td>
+      <td>Day</td>
+      <td>25770</td>
+      <td>3593260.1242</td>
+      <td>897068.0</td>
+      <td>180390.0</td>
+      <td>0.0</td>
+      <td>97.6252</td>
+    </tr>
+    <tr>
+      <td>Gurugram</td>
+      <td>Night</td>
+      <td>5239</td>
+      <td>590355.0482</td>
+      <td>303862.0</td>
+      <td>36673.0</td>
+      <td>515200.0</td>
+      <td>-50.6547</td>
+    </tr>
+    <tr>
+      <td>Hyderabad</td>
+      <td>Day</td>
+      <td>25581</td>
+      <td>3554118.0072</td>
+      <td>890202.0</td>
+      <td>179067.0</td>
+      <td>0.0</td>
+      <td>97.1365</td>
+    </tr>
+    <tr>
+      <td>Hyderabad</td>
+      <td>Night</td>
+      <td>5061</td>
+      <td>580268.8256</td>
+      <td>293538.0</td>
+      <td>35427.0</td>
+      <td>515200.0</td>
+      <td>-52.1431</td>
+    </tr>
+    <tr>
+      <td>Mumbai</td>
+      <td>Day</td>
+      <td>44353</td>
+      <td>6163296.2648</td>
+      <td>1544258.0</td>
+      <td>310471.0</td>
+      <td>0.0</td>
+      <td>97.1426</td>
+    </tr>
+    <tr>
+      <td>Mumbai</td>
+      <td>Night</td>
+      <td>8973</td>
+      <td>1014023.4194</td>
+      <td>520434.0</td>
+      <td>62811.0</td>
+      <td>515200.0</td>
+      <td>-9.4084</td>
+    </tr>
+  </tbody>
+</table><h3>Hourly Profitability</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>order_hour</th>
+      <th>orders</th>
+      <th>margin_per_order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0</td>
+      <td>12281</td>
+      <td>-21.2398</td>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>8796</td>
+      <td>-21.8427</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>5303</td>
+      <td>-21.5530</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>2963</td>
+      <td>-21.6818</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>1407</td>
+      <td>98.6262</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>2922</td>
+      <td>98.3571</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>4297</td>
+      <td>97.0285</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>5903</td>
+      <td>97.5207</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>7253</td>
+      <td>97.6922</td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td>8763</td>
+      <td>97.4882</td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td>8742</td>
+      <td>99.3249</td>
+    </tr>
+    <tr>
+      <td>13</td>
+      <td>7191</td>
+      <td>98.9558</td>
+    </tr>
+    <tr>
+      <td>14</td>
+      <td>7345</td>
+      <td>98.8849</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>7226</td>
+      <td>98.2556</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>8931</td>
+      <td>98.8904</td>
+    </tr>
+    <tr>
+      <td>17</td>
+      <td>10199</td>
+      <td>96.6185</td>
+    </tr>
+    <tr>
+      <td>18</td>
+      <td>11572</td>
+      <td>96.7861</td>
+    </tr>
+    <tr>
+      <td>19</td>
+      <td>13255</td>
+      <td>97.7898</td>
+    </tr>
+    <tr>
+      <td>20</td>
+      <td>13008</td>
+      <td>98.0412</td>
+    </tr>
+    <tr>
+      <td>21</td>
+      <td>11713</td>
+      <td>98.4376</td>
+    </tr>
+    <tr>
+      <td>22</td>
+      <td>8833</td>
+      <td>89.6303</td>
+    </tr>
+    <tr>
+      <td>23</td>
+      <td>5823</td>
+      <td>90.6178</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+The primary contribution-margin definition follows the
+supplied cost sheet. Refunds reduce net GMV but are not
+explicitly deducted in the provided net-revenue formula.
+</p>
+
+<div class="page-break"></div>
+<h2>5. Answers to the 12 Business Questions</h2>
+<h3>Q1. Total cleaned delivered orders</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>delivered_orders</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>316981</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT COUNT(*) AS delivered_orders
+FROM orders;
+
+-- NET GMV BY CITY, RANKED</pre><h3>Q2. Net GMV by city ranked</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>city</th>
+      <th>net_gmv</th>
+      <th>city_rank</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Bengaluru</td>
+      <td>32123771.74</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>Mumbai</td>
+      <td>29164027.49</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <td>Gurugram</td>
+      <td>17017372.66</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <td>Hyderabad</td>
+      <td>16815852.52</td>
+      <td>4</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    city,
+    ROUND(SUM(net_gmv), 2) AS net_gmv,
+    RANK() OVER (
+        ORDER BY SUM(net_gmv) DESC
+    ) AS city_rank
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY city
+ORDER BY city_rank;
+
+-- PERCENTAGE OF NIGHT ORDERS</pre><h3>Q3. Percentage of night orders</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>night_order_percentage</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>16.8904</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    ROUND(
+        100.0 * SUM(
+            CASE
+                WHEN hour_band = &#x27;Night&#x27; THEN 1
+                ELSE 0
+            END
+        ) / COUNT(*),
+        4
+    ) AS night_order_percentage
+FROM orders
+WHERE since_launch = TRUE;
+
+-- AVERAGE ORDER VALUE</pre><h3>Q4. Average order value</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>hour_band</th>
+      <th>average_order_value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Day</td>
+      <td>575.30</td>
+    </tr>
+    <tr>
+      <td>Night</td>
+      <td>475.08</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    hour_band,
+    ROUND(AVG(gmv), 2) AS average_order_value
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band;
+
+-- ON-TIME DELIVERY PERCENTAGE</pre><h3>Q5. On-time delivery percentage</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>hour_band</th>
+      <th>on_time_percentage</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Night</td>
+      <td>80.3122</td>
+    </tr>
+    <tr>
+      <td>Day</td>
+      <td>66.5840</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    hour_band,
+    ROUND(
+        AVG(
+            CASE
+                WHEN on_time = TRUE THEN 1.0
+                ELSE 0.0
+            END
+        ) * 100,
+        4
+    ) AS on_time_percentage
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band;
+
+-- CONTRIBUTION MARGIN PER ORDER</pre><h3>Q6. Contribution margin per order</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>hour_band</th>
+      <th>margin_per_order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Night</td>
+      <td>-21.52</td>
+    </tr>
+    <tr>
+      <td>Day</td>
+      <td>97.17</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>WITH margins AS (
+    SELECT 
+        hour_band,
+        COUNT(*) AS total_orders,
+        SUM(contribution_margin) AS total_margin
+    FROM orders
+    WHERE since_launch = TRUE
+    GROUP BY hour_band
+)
+SELECT
+    hour_band,
+    ROUND(
+        (total_margin -
+            CASE
+                WHEN hour_band = &#x27;Night&#x27; THEN (
+                    SELECT COALESCE(SUM(fixed_cost), 0)
+                    FROM store_nights
+                    WHERE night_order_count = 0
+                )
+                ELSE 0
+            END
+        ) / total_orders,
+        2
+    ) AS margin_per_order
+FROM margins;
+
+-- CITY WITH NEGATIVE MARGIN</pre><h3>Q7. Most loss-making night city</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>city</th>
+      <th>margin_per_order</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Hyderabad</td>
+      <td>-52.14</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>WITH city_margin AS (
+    SELECT
+        city,
+        COUNT(*) AS total_orders,
+        SUM(contribution_margin) AS total_margin
+    FROM orders
+    WHERE since_launch = TRUE
+        AND hour_band = &#x27;Night&#x27;
+    GROUP BY city
+),
+empty_costs AS (
+    SELECT
+        city,
+        SUM(fixed_cost) AS empty_cost
+    FROM store_nights
+    WHERE night_order_count = 0
+    GROUP BY city
+)
+SELECT
+    c.city,
+    ROUND(
+        (c.total_margin - COALESCE(e.empty_cost, 0))
+        / c.total_orders,
+        2
+    ) AS margin_per_order
+FROM city_margin c
+LEFT JOIN empty_costs e ON c.city = e.city
+ORDER BY margin_per_order ASC
+LIMIT 1;
+
+-- NIGHT REPEAT RATE</pre><h3>Q8. Night repeat rate</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>night_customers</th>
+      <th>repeat_customers</th>
+      <th>repeat_rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>8968</td>
+      <td>7687</td>
+      <td>85.7159</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>WITH customer_orders AS (
+    SELECT 
+        customer_id,
+        COUNT(*) AS night_orders
+    FROM orders
+    WHERE since_launch = TRUE
+        AND hour_band = &#x27;Night&#x27;
+    GROUP BY customer_id
+)
+SELECT
+    COUNT(*) AS night_customers,
+    COUNT(*) FILTER (
+        WHERE night_orders &gt;= 2
+    ) AS repeat_customers,
+    ROUND(
+        100.0 * COUNT(*) FILTER (
+            WHERE night_orders &gt;= 2
+        ) / COUNT(*),
+        4
+    ) AS repeat_rate
+FROM customer_orders;
+
+-- REFUNDS</pre><h3>Q9. Refund rate</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>hour_band</th>
+      <th>refund_rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Day</td>
+      <td>1.8104</td>
+    </tr>
+    <tr>
+      <td>Night</td>
+      <td>2.7188</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    hour_band,
+    ROUND(
+        100.0 * SUM(refund_amount) / SUM(gmv),
+        4
+    ) AS refund_rate
+FROM orders
+WHERE since_launch = TRUE
+GROUP BY hour_band;
+
+-- DUPLICATE ORDER REMOVING</pre><h3>Q10. Duplicate rows removed</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>duplicate_rows_removed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>3702</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    COUNT(*) - COUNT(DISTINCT order_id)
+    AS duplicate_rows_removed
+FROM raw_orders;
+
+-- RAW UTC TIMESTAMPS</pre><h3>Q11. Raw UTC timestamps</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>utc_rows</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>102224</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>SELECT
+    COUNT(*) AS utc_rows
+FROM raw_orders
+WHERE source_system = &#x27;legacy_pos&#x27;;
+
+-- FREE DELIVERY EXPERIMENT</pre><h3>Q12. Experiment frequency and lift</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>experiment_group</th>
+      <th>assigned_users</th>
+      <th>night_orders</th>
+      <th>orders_per_user</th>
+      <th>lift_percentage</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>free_delivery</td>
+      <td>21098</td>
+      <td>15754</td>
+      <td>0.7467</td>
+      <td>14.855</td>
+    </tr>
+    <tr>
+      <td>control</td>
+      <td>20902</td>
+      <td>13589</td>
+      <td>0.6501</td>
+      <td>NaN</td>
+    </tr>
+  </tbody>
+</table><h4>SQL Query</h4><pre>WITH experiment_metrics AS (
+    SELECT
+        e.experiment_group,
+        COUNT(DISTINCT e.customer_id) AS assigned_users,
+        COUNT(o.order_id) AS night_orders,
+        1.0 * COUNT(o.order_id) /
+            COUNT(DISTINCT e.customer_id)
+            AS orders_per_user
+    FROM experiment_assignment e
+    LEFT JOIN orders o
+        ON e.customer_id = o.customer_id
+        AND o.since_launch = TRUE
+        AND o.hour_band = &#x27;Night&#x27;
+    GROUP BY e.experiment_group
+)
+SELECT
+    experiment_group,
+    assigned_users,
+    night_orders,
+    ROUND(orders_per_user, 6) AS orders_per_user,
+    CASE
+        WHEN experiment_group = &#x27;free_delivery&#x27;
+        THEN ROUND(
+            100.0 * (
+                orders_per_user / (
+                    SELECT orders_per_user
+                    FROM experiment_metrics
+                    WHERE experiment_group = &#x27;control&#x27;
+                ) - 1
+            ), 4
+        )
+    END AS lift_percentage
+FROM experiment_metrics;</pre>
+<div class="page-break"></div>
+
+<h2>6. A/B Experiment Analysis</h2>
+
+<p>
+The experiment compares free delivery with control.
+All assigned customers are included, even those
+who placed zero night orders.
+</p>
+
+<h3>Experiment Summary</h3>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>experiment_group</th>
+      <th>assigned_users</th>
+      <th>converted_users</th>
+      <th>night_orders</th>
+      <th>total_gmv</th>
+      <th>total_margin</th>
+      <th>conversion_rate</th>
+      <th>orders_per_user</th>
+      <th>aov</th>
+      <th>margin_per_order</th>
+      <th>margin_per_user</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>control</td>
+      <td>20902</td>
+      <td>4426</td>
+      <td>13589.0</td>
+      <td>6448561.05</td>
+      <td>-112991.4846</td>
+      <td>21.1750</td>
+      <td>0.6501</td>
+      <td>474.5427</td>
+      <td>-8.3149</td>
+      <td>-5.4058</td>
+    </tr>
+    <tr>
+      <td>free_delivery</td>
+      <td>21098</td>
+      <td>4542</td>
+      <td>15754.0</td>
+      <td>7491593.21</td>
+      <td>-518521.9450</td>
+      <td>21.5281</td>
+      <td>0.7467</td>
+      <td>475.5359</td>
+      <td>-32.9137</td>
+      <td>-24.5768</td>
+    </tr>
+  </tbody>
+</table><h3>Statistical Tests and Confidence Intervals</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>control</th>
+      <th>treatment</th>
+      <th>difference</th>
+      <th>ci_lower</th>
+      <th>ci_upper</th>
+      <th>p_value</th>
+      <th>metric</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0.2118</td>
+      <td>0.2153</td>
+      <td>0.0035</td>
+      <td>-0.0043</td>
+      <td>0.0114</td>
+      <td>0.3773</td>
+      <td>Conversion rate</td>
+    </tr>
+    <tr>
+      <td>0.6501</td>
+      <td>0.7467</td>
+      <td>0.0966</td>
+      <td>0.0670</td>
+      <td>0.1262</td>
+      <td>0.0000</td>
+      <td>Orders per assigned user</td>
+    </tr>
+    <tr>
+      <td>-5.4058</td>
+      <td>-24.5768</td>
+      <td>-19.1711</td>
+      <td>-20.5000</td>
+      <td>-17.8421</td>
+      <td>0.0000</td>
+      <td>Contribution margin per user</td>
+    </tr>
+    <tr>
+      <td>40.2984</td>
+      <td>27.8211</td>
+      <td>-12.4774</td>
+      <td>-14.1554</td>
+      <td>-10.7993</td>
+      <td>0.0000</td>
+      <td>Variable margin per user</td>
+    </tr>
+    <tr>
+      <td>474.5427</td>
+      <td>475.5359</td>
+      <td>0.9932</td>
+      <td>-4.2066</td>
+      <td>6.1930</td>
+      <td>0.7081</td>
+      <td>Average order value</td>
+    </tr>
+    <tr>
+      <td>-8.3149</td>
+      <td>-32.9137</td>
+      <td>-24.5987</td>
+      <td>-26.1694</td>
+      <td>-23.0281</td>
+      <td>0.0000</td>
+      <td>Contribution margin per order</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+Welch's t-test evaluates differences in user-level
+means. Ratio metrics use the user-level delta method.
+Statistical significance is assessed at p &lt; 0.05.
+A confidence interval excluding zero indicates evidence
+of a difference under the corresponding test.
+</p>
+
+<h3>Weekly Novelty Effect</h3>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>study_week</th>
+      <th>control</th>
+      <th>free_delivery</th>
+      <th>control_frequency</th>
+      <th>treatment_frequency</th>
+      <th>lift_percentage</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>9</td>
+      <td>1659</td>
+      <td>2287</td>
+      <td>0.0794</td>
+      <td>0.1084</td>
+      <td>36.5735</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>1649</td>
+      <td>2117</td>
+      <td>0.0789</td>
+      <td>0.1003</td>
+      <td>27.1882</td>
+    </tr>
+    <tr>
+      <td>11</td>
+      <td>1779</td>
+      <td>2012</td>
+      <td>0.0851</td>
+      <td>0.0954</td>
+      <td>12.0466</td>
+    </tr>
+    <tr>
+      <td>12</td>
+      <td>1652</td>
+      <td>1908</td>
+      <td>0.0790</td>
+      <td>0.0904</td>
+      <td>14.4234</td>
+    </tr>
+    <tr>
+      <td>13</td>
+      <td>1675</td>
+      <td>1863</td>
+      <td>0.0801</td>
+      <td>0.0883</td>
+      <td>10.1906</td>
+    </tr>
+    <tr>
+      <td>14</td>
+      <td>1703</td>
+      <td>1934</td>
+      <td>0.0815</td>
+      <td>0.0917</td>
+      <td>12.5093</td>
+    </tr>
+    <tr>
+      <td>15</td>
+      <td>1711</td>
+      <td>1856</td>
+      <td>0.0819</td>
+      <td>0.0880</td>
+      <td>7.4668</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>1761</td>
+      <td>1777</td>
+      <td>0.0843</td>
+      <td>0.0842</td>
+      <td>-0.0289</td>
+    </tr>
+  </tbody>
+</table><img src="weekly_experiment_lift.png"><h3>Novelty Effect Test</h3><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>control</th>
+      <th>treatment</th>
+      <th>difference</th>
+      <th>ci_lower</th>
+      <th>ci_upper</th>
+      <th>p_value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0.0013</td>
+      <td>-0.0106</td>
+      <td>-0.0119</td>
+      <td>-0.0159</td>
+      <td>-0.0079</td>
+      <td>0.0</td>
+    </tr>
+  </tbody>
+</table>
+<h2>7. Interactive Dashboard</h2>
+
+<p>
+The Streamlit dashboard provides interactive city,
+hour-band, week and experiment-group filters.
+It includes order volume, GMV, AOV, repeat rate,
+on-time delivery, contribution margin and store-level
+drill-down.
+</p>
+
+<h2>8. AI Judgment</h2>
+
+<h3>Where AI Helped</h3>
+
+<p>
+AI assisted with data cleaning, SQL development,
+statistical methods, dashboard development and debugging.
+</p>
+
+<h3>Where AI Guidance Was Wrong</h3>
+
+<p>
+An initial exact-duplicate check identified only 1,133
+duplicate rows. Further normalization identified 2,569
+additional duplicates. The final count was 3,702.
+</p>
+
+<p>
+AI also initially marked the unit economics stage
+complete before confirming that its output file existed.
+The missing file was discovered during SQL execution
+and corrected.
+</p>
+
+<h3>Verification</h3>
+
+<p>
+Cleaning row counts, unique order identifiers, refund
+relationships, store cost reconciliation and SQL outputs
+were checked through the reproducible analysis pipeline.
+</p>
+
+<h2>9. Conclusion</h2>
+
+<p>
+Night delivery demonstrates promising demand but
+negative contribution margin. A city-specific strategy,
+targeted incentives and continued experimental evaluation
+are recommended before expansion.
+</p>
+
+</body>
+</html>

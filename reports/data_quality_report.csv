@@ -1,0 +1,8 @@
+issue,rows_affected,fix
+Exact duplicates,1133,Removed identical rows
+Hidden duplicates,2569,Normalized and deduplicated
+City spellings,102281,Standardized city names after exact deduplication
+UTC timestamps,102224,Converted UTC timestamps to IST
+Test orders,900,Excluded flagged test orders
+Cancelled orders,8661,Excluded cancelled orders
+Refund transactions,10005,Reconciled with original orders
