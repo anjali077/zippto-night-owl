@@ -100,7 +100,7 @@ img { max-width: 100%; }
 
 @page {
     size: A4 landscape;
-    margin: 15mm;
+    margin: 12mm;
 }
 
 @media print {
@@ -108,6 +108,16 @@ img { max-width: 100%; }
     tr { break-inside: avoid; }
     h2, h3 { break-after: avoid; }
 }
+
+table {
+    table-layout: fixed;
+    font-size: 10px;
+}
+
+th, td {
+    overflow-wrap: anywhere;
+}
+
 </style>
 </head>
 
